@@ -7,4 +7,4 @@
 			<xs:documentation>Nota Fiscal Eletrônica</xs:documentation>
 		</xs:annotation>
 	</xs:element>
-</xs:schema>
+</xs:schema>

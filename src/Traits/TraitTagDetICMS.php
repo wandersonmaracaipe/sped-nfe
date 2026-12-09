@@ -1515,8 +1515,9 @@ trait TraitTagDetICMS
         $this->stdTot->vBCST += (float) !empty($std->vBCST) ? $std->vBCST : 0;
         $this->stdTot->vST += (float) !empty($std->vICMSST) ? $std->vICMSST : 0;
         $this->stdTot->vICMSDeson += (float) !empty($std->vICMSDeson) ? $std->vICMSDeson : 0;
-        //dados calculo vItem
-        $this->stdTot->vICMSST += (float) !empty($std->vICMSST) ? $std->vICMSST : 0;
+        //dados calculo vItem (fork Valuor: era $this->stdTot->vICMSST, propriedade nunca inicializada —
+        //"Undefined property" no PHP 8 derrubava a NF-e com partilha; o vItem é por item, como nos demais CST)
+        $this->aVItem[$std->item]['vICMSST'] = ($std->vICMSST ?? 0);
         $icmsPart = $this->dom->createElement("ICMSPart");
         $this->dom->addChild(
             $icmsPart,
