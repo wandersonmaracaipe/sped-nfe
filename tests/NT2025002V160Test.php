@@ -184,4 +184,39 @@ class NT2025002V160Test extends TestCase
         );
         $this->validarXsd($xml);
     }
+    public function testIdentProdNoProduto(): void
+    {
+        $xml = $this->montar([], [], ['NCM' => '85171300'], [], function (Make $make) {
+            $make->tagIdentProd((object) ['item' => 1, 'tpIdentProd' => '4', 'cIdentProd' => '356938035643809', 'indAutomotor' => 0]);
+        });
+        $this->assertStringContainsString('<identProd><tpIdentProd>04</tpIdentProd><cIdentProd>356938035643809</cIdentProd><indAutomotor>0</indAutomotor></identProd>', $xml);
+        $this->validarXsd($xml);
+    }
+
+    public function testIndTransicao408NaCbs(): void
+    {
+        $xml = $this->montar([], [], [], ['gCBS_pCBS' => 0, 'gCBS_vCBS' => 0, 'gCBS_indTransicao408' => '1']);
+        $this->assertStringContainsString('<pCBS>0.0000</pCBS><indTransicao408>1</indTransicao408>', $xml);
+        $this->validarXsd($xml);
+    }
+
+    public function testEstornoDeCreditoComDataDaPerda(): void
+    {
+        $xml = $this->montar([], [], ['CFOP' => '5927'], [], function (Make $make) {
+            $make->taggEstornoCred((object) ['item' => 1, 'vIBSEstCred' => 0.10, 'vCBSEstCred' => 0.90, 'dPerda' => '2027-01-05']);
+        }, 6, '07');
+        $this->assertStringContainsString('<gEstornoCred><vIBSEstCred>0.10</vIBSEstCred><vCBSEstCred>0.90</vCBSEstCred><dPerda>2027-01-05</dPerda></gEstornoCred>', $xml);
+        $this->validarXsd($xml);
+    }
+
+    public function testCreditoPresumidoComDeclaracaoDePagamento(): void
+    {
+        $dec = 'Declaro, para fins de apropriacao do credito presumido solicitado, relativo a operacao registrada no documento fiscal eletronico: I - ja ter efetuado o pagamento integral do valor da operacao ao fornecedor, nos termos do art. 126, paragrafo 5o, II, da Lei Complementar no 214, de 16 de janeiro de 2025; II - estar ciente de que a prestacao de declaracao falsa sujeita-me as penalidades administrativas e sancoes penais previstas na legislacao, sem prejuizo do estorno do credito indevidamente apropriado com os acrescimos legais.';
+        $xml = $this->montar([], [], [], [], function (Make $make) use ($dec) {
+            $make->taggCredPresOper((object) ['item' => 1, 'vBCCredPres' => 100, 'cCredPres' => '04', 'xDecPag' => $dec,
+                'ibs_pCredPres' => 1, 'ibs_vCredPres' => 1, 'cbs_pCredPres' => 1, 'cbs_vCredPres' => 1]);
+        });
+        $this->assertStringContainsString('<cCredPres>04</cCredPres><xDecPag>' . $dec . '</xDecPag>', $xml);
+        $this->validarXsd($xml);
+    }
 }

@@ -82,6 +82,7 @@ trait TraitTagDetIBSCBS
             'gIBSMun_vIBSMun', //opcional Valor do IBS de competência do Município 13v2
             // dados CBS (imposto federal)
             'gCBS_pCBS', //opcional Alíquota da CBS 3v2-4
+            'gCBS_indTransicao408', //opcional NT 2025.002 v1.60 (art. 408 LC 214/2025, tributado pelo PIS/COFINS)
             // OBRIGATÓRIO se vBC for informado
             'gCBS_pDif', //opcional Percentual do diferimento 3v2-4
             'gCBS_vDif', //opcional Valor do Diferimento 13v2
@@ -347,6 +348,15 @@ trait TraitTagDetIBSCBS
                 true,
                 "$identificador Alíquota da CBS (pCBS)"
             );
+            if ((string) $std->gCBS_indTransicao408 === '1') {
+                $this->dom->addChild(
+                    $gCBS,
+                    "indTransicao408",
+                    '1',
+                    false,
+                    "$identificador Fornecimento do art. 408 da LC 214/25 (indTransicao408)"
+                );
+            }
             if (isset($std->gCBS_pDif)) {
                 $gDif = $this->dom->createElement("gDif");
                 $this->dom->addChild(
@@ -1196,6 +1206,7 @@ trait TraitTagDetIBSCBS
             'item',
             'vIBSEstCred',
             'vCBSEstCred',
+            'dPerda', //opcional NT 2025.002 v1.60 (UB118a): data da perda na nota de débito 07
         ];
         $std = $this->equilizeParameters($std, $possible);
         $identificador = "UB116 gEstornoCred Item: $std->item -";
@@ -1219,6 +1230,13 @@ trait TraitTagDetIBSCBS
             true,
             "$identificador Valor do CBS a ser estornado (vCBSEstCred)"
         );
+        $this->dom->addChild(
+            $estorno,
+            "dPerda",
+            !empty($std->dPerda) ? (string) $std->dPerda : null,
+            false,
+            "$identificador Data da perda (dPerda)"
+        );
         $this->aGEstornoCred[$std->item] = $estorno;
         return $estorno;
     }
@@ -1238,6 +1256,7 @@ trait TraitTagDetIBSCBS
             'item',
             'vBCCredPres',
             'cCredPres',
+            'xDecPag', //opcional NT 2025.002 v1.60 (UB122a): declaração de pagamento ao fornecedor
             'ibs_pCredPres',
             'ibs_vCredPres',
             'ibs_vCredPresCondSus',
@@ -1265,6 +1284,13 @@ trait TraitTagDetIBSCBS
             $std->cCredPres,
             true,
             "$identificador Código de Classificação do Crédito Presumido (cCredPres)"
+        );
+        $this->dom->addChild(
+            $cred,
+            "xDecPag",
+            !empty($std->xDecPag) ? (string) $std->xDecPag : null,
+            false,
+            "$identificador Declaração de Pagamento ao Fornecedor (xDecPag)"
         );
         if (isset($std->ibs_pCredPres) && (isset($std->ibs_vCredPres) || isset($std->ibs_vCredPresCondSus))) {
             $gibs = $this->dom->createElement("gIBSCredPres");

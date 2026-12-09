@@ -46,6 +46,50 @@ trait TraitTagDetOptions
     }
 
     /**
+     * Identificação do produto (bem móvel: RENAVAM, IMEI, nº de série...) — grupo LC01
+     * NT 2025.002 v1.60 (PL_010i)
+     * tag NFe/infNFe/det[]/prod/identProd
+     * @param stdClass $std
+     * @return DOMElement
+     * @throws DOMException
+     */
+    public function tagIdentProd(stdClass $std): DOMElement
+    {
+        $possible = [
+            'item',
+            'tpIdentProd',
+            'cIdentProd',
+            'indAutomotor',
+        ];
+        $std = $this->equilizeParameters($std, $possible);
+        $identificador = "LC01 identProd Item: $std->item -";
+        $ident = $this->dom->createElement("identProd");
+        $this->dom->addChild(
+            $ident,
+            "tpIdentProd",
+            $std->tpIdentProd !== null && $std->tpIdentProd !== '' ? str_pad((string) $std->tpIdentProd, 2, '0', STR_PAD_LEFT) : null,
+            false,
+            "$identificador Tipo da Identificação do Produto (tpIdentProd)"
+        );
+        $this->dom->addChild(
+            $ident,
+            "cIdentProd",
+            $std->cIdentProd,
+            false,
+            "$identificador Código de Identificação do Produto (cIdentProd)"
+        );
+        $this->dom->addChild(
+            $ident,
+            "indAutomotor",
+            $std->indAutomotor !== null && $std->indAutomotor !== '' ? (string) $std->indAutomotor : null,
+            false,
+            "$identificador Identificador de Veículo Automotor (indAutomotor)"
+        );
+        $this->aIdentProd[$std->item] = $ident;
+        return $ident;
+    }
+
+    /**
      * Rastreabilidade do produto podem ser até 500 por item TAG I80 pai I01
      * NOTA: Ajustado para NT2016_002_v1.00
      * tag NFe/infNFe/det[]/prod/rastro

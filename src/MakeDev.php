@@ -151,6 +151,7 @@ final class MakeDev
     protected array $aCest = [];
     protected array $aNVE = [];
     protected array $aRECOPI = [];
+    protected array $aIdentProd = []; //NT 2025.002 v1.60 grupo LC01
     protected array $aRastro = [];
     protected array $aDFeReferenciado = [];
     protected array $aDetPagAntecipado = [];
@@ -719,6 +720,11 @@ final class MakeDev
             //RECOPI => prod
             if (!empty($this->aRECOPI[$item]) && $flagChoice === false) {
                 $prod->appendChild($this->aRECOPI[$item]);
+                $flagChoice = true;
+            }
+            //identProd => prod (NT 2025.002 v1.60, grupo LC01 — última opção do choice)
+            if (!empty($this->aIdentProd[$item]) && $flagChoice === false) {
+                $prod->appendChild($this->aIdentProd[$item]);
             }
             $this->addTag($det, $prod, 'Falta a tag det!');
 
