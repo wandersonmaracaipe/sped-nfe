@@ -149,6 +149,16 @@ class NT2025002V160Test extends TestCase
         $this->validarXsd($xml);
     }
 
+    public function testIndBemMovelUsadoDeBemDeCapitalComReducaoDaBase(): void
+    {
+        foreach (['2', '3'] as $ind) {
+            $xml = $this->montar([], [], ['indBemMovelUsado' => $ind], ['gRedBC_vRedBCIBS' => 10.00, 'gRedBC_vRedBCCBS' => 10.00]);
+            $this->assertStringContainsString("<indBemMovelUsado>{$ind}</indBemMovelUsado>", $xml);
+            $this->validarXsd($xml);
+        }
+        $this->assertStringContainsString('<indBemMovelUsado>1</indBemMovelUsado>', $this->montar([], [], ['indBemMovelUsado' => true]));
+    }
+
     public function testVariosDfeReferenciadosComIndRefPerda(): void
     {
         $xml = $this->montar([], [], [], [], function (Make $make) {
