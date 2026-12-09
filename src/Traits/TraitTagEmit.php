@@ -34,7 +34,10 @@ trait TraitTagEmit
             'tpRegimeIBSCBS',
             'CNPJ',
             'CPF',
-            'ISUFEmit'
+            'ISUFEmit',
+            'CPFAdicional',
+            'CNPJAdicional',
+            'cIndOpCN'
         ];
         $std = $this->equilizeParameters($std, $possible);
         $this->crt = $std->CRT;
@@ -130,6 +133,19 @@ trait TraitTagEmit
             false,
             $identificador . "Inscrição do emitente da Suframa"
         );
+        //NT 2025.002 v1.60 - C21c gIdentificacaoAdicional e C21e gContranotaPR
+        $this->addIdentificacaoAdicional($this->emit, $std, $identificador);
+        if (isset($std->cIndOpCN) && $std->cIndOpCN !== '') {
+            $gCN = $this->dom->createElement("gContranotaPR");
+            $this->dom->addChild(
+                $gCN,
+                "cIndOpCN",
+                (string) $std->cIndOpCN,
+                true,
+                $identificador . "Código do tipo de operação da contranota de produtor rural"
+            );
+            $this->emit->appendChild($gCN);
+        }
         $this->buildEmit();
         return $this->emit;
     }
@@ -241,6 +257,26 @@ trait TraitTagEmit
     /**
      * Complementa a TAG emit
      */
+    /**
+     * Grupo gIdentificacaoAdicional (NT 2025.002 v1.60), choice CPFAdicional | CNPJAdicional
+     */
+    protected function addIdentificacaoAdicional(DOMElement $pai, stdClass $std, string $identificador): void
+    {
+        //CNPJ pode ser alfanumérico (NT 2025.001)
+        $cnpj = strtoupper((string) preg_replace('/[^0-9A-Za-z]/', '', (string) ($std->CNPJAdicional ?? '')));
+        $cpf = Strings::onlyNumbers((string) ($std->CPFAdicional ?? ''));
+        if ($cnpj === '' && $cpf === '') {
+            return;
+        }
+        $g = $this->dom->createElement("gIdentificacaoAdicional");
+        if ($cnpj !== '') {
+            $this->dom->addChild($g, "CNPJAdicional", $cnpj, true, $identificador . "CNPJ adicional");
+        } else {
+            $this->dom->addChild($g, "CPFAdicional", $cpf, true, $identificador . "CPF adicional");
+        }
+        $pai->appendChild($g);
+    }
+
     protected function buildEmit()
     {
         if (!empty($this->emit) && !empty($this->enderEmit)) {

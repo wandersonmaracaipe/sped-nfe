@@ -57,6 +57,8 @@ trait TraitTagDetIBSCBS
             'cClassTrib',
             'indDoacao',
             'vBC',
+            'gRedBC_vRedBCIBS', //opcional NT 2025.002 v1.60 (arts. 406/407 LC 214/2025)
+            'gRedBC_vRedBCCBS', //opcional NT 2025.002 v1.60
             'vIBS',
             //dados IBS Estadual
             'gIBSUF_pIBSUF', //opcional Alíquota do IBS de competência das UF 3v2-4, OBRIGATÓRIO se vBC for informado
@@ -153,6 +155,28 @@ trait TraitTagDetIBSCBS
                 true,
                 "$identificador Base de cálculo do IBS e CBS (vBC)"
             );
+            if (is_numeric($std->gRedBC_vRedBCIBS) || is_numeric($std->gRedBC_vRedBCCBS)) {
+                $gRedBC = $this->dom->createElement("gRedBC");
+                if (is_numeric($std->gRedBC_vRedBCIBS)) {
+                    $this->dom->addChild(
+                        $gRedBC,
+                        "vRedBCIBS",
+                        $this->conditionalNumberFormatting($std->gRedBC_vRedBCIBS),
+                        false,
+                        "$identificador Valor da redução da BC do IBS (vRedBCIBS)"
+                    );
+                }
+                if (is_numeric($std->gRedBC_vRedBCCBS)) {
+                    $this->dom->addChild(
+                        $gRedBC,
+                        "vRedBCCBS",
+                        $this->conditionalNumberFormatting($std->gRedBC_vRedBCCBS),
+                        false,
+                        "$identificador Valor da redução da BC da CBS (vRedBCCBS)"
+                    );
+                }
+                $gIBSCBS->appendChild($gRedBC);
+            }
             $identificador = "UB12 <IBSCBS/gIBSCBS/gIBSUF> -";
             $gIBSUF = $this->dom->createElement("gIBSUF");
             $this->dom->addChild(

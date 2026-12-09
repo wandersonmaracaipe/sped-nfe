@@ -153,6 +153,7 @@ final class Make
     protected array $aRECOPI = [];
     protected array $aRastro = [];
     protected array $aDFeReferenciado = [];
+    protected array $aDetPagAntecipado = [];
     protected array $aVeicProd = [];
     protected array $aMed = [];
     protected array $aArma = [];
@@ -884,7 +885,13 @@ final class Make
                 }
                 //DFEReferenciado => det PL_010
                 if (!empty($this->aDFeReferenciado[$item])) {
-                    $this->addTag($det, $this->aDFeReferenciado[$item], 'Falta a tag det!');
+                    foreach ($this->aDFeReferenciado[$item] as $dfeRef) {
+                        $this->addTag($det, $dfeRef, 'Falta a tag det!');
+                    }
+                }
+                //VD gPagAntecipado do item (NT 2025.002 v1.60)
+                if (!empty($this->aDetPagAntecipado[$item])) {
+                    $this->addTag($det, $this->aDetPagAntecipado[$item], 'Falta a tag det!');
                 }
             }
             $this->addTag($this->infNFe, $det, 'Fala a tag infNFe!');

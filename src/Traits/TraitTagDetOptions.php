@@ -16,6 +16,7 @@ use DOMException;
  * @property array $aArma
  * @property array $aComb
  * @property array $aDFeReferenciado
+ * @property array $aDetPagAntecipado
  * @property array $errors
  * @method equilizeParameters($std, $possible)
  * @method conditionalNumberFormatting($value, $decimal = 2)
@@ -426,6 +427,7 @@ trait TraitTagDetOptions
             'item',
             'chaveAcesso',
             'nItem',
+            'indRefPerda',
         ];
         $std = $this->equilizeParameters($std, $possible);
         $identificador = "VC01 DFeReferenciado Item: $std->item -";
@@ -445,7 +447,43 @@ trait TraitTagDetOptions
             "$identificador Número do item do documento referenciado. Corresponde ao atributo nItem "
                 . "do elemento det do documento original."
         );
-        $this->aDFeReferenciado[$std->item] = $dfe;
+        //NT 2025.002 v1.60 - indicador do tributo a estornar (nota de débito de perda, tpNFDebito=07)
+        $this->dom->addChild(
+            $dfe,
+            "indRefPerda",
+            $std->indRefPerda,
+            false,
+            "$identificador Indicador do tributo a ser estornado do DF-e referenciado"
+        );
+        //PL_010i: até 99 ocorrências por item
+        $this->aDFeReferenciado[$std->item][] = $dfe;
         return $dfe;
+    }
+
+    /**
+     * Grupo VD gPagAntecipado do item (NT 2025.002 v1.60)
+     * tag NFe/infNFe/det[]/gPagAntecipado/gRefNFe[]/refNFe
+     * @param stdClass $std item, refNFe (chave ou lista de chaves)
+     */
+    public function tagDetPagAntecipado(stdClass $std): DOMElement
+    {
+        $possible = ['item', 'refNFe'];
+        $std = $this->equilizeParameters($std, $possible);
+        $identificador = "VD01 gPagAntecipado Item: $std->item -";
+        $chaves = is_array($std->refNFe) ? $std->refNFe : [$std->refNFe];
+        $g = $this->aDetPagAntecipado[$std->item] ?? $this->dom->createElement("gPagAntecipado");
+        foreach ($chaves as $chave) {
+            $ref = $this->dom->createElement("gRefNFe");
+            $this->dom->addChild(
+                $ref,
+                "refNFe",
+                $chave,
+                true,
+                "$identificador Chave de acesso da NF-e de antecipação de pagamento"
+            );
+            $g->appendChild($ref);
+        }
+        $this->aDetPagAntecipado[$std->item] = $g;
+        return $g;
     }
 }

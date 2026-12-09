@@ -32,7 +32,10 @@ trait TraitTagDest
             'email',
             'CNPJ',
             'CPF',
-            'idEstrangeiro'
+            'idEstrangeiro',
+            'cCIBObra',
+            'CPFAdicional',
+            'CNPJAdicional'
         ];
         $std = $this->equilizeParameters($std, $possible);
         $identificador = 'E01 dest -';
@@ -126,6 +129,15 @@ trait TraitTagDest
             false,
             $identificador . "Email do destinatário"
         );
+        //NT 2025.002 v1.60 - E19a cCIBObra e gIdentificacaoAdicional
+        $this->dom->addChild(
+            $this->dest,
+            "cCIBObra",
+            $std->cCIBObra,
+            false,
+            $identificador . "Código do CIB-Obras ou número do CNO"
+        );
+        $this->addIdentificacaoAdicional($this->dest, $std, $identificador);
         return $this->dest;
     }
 
