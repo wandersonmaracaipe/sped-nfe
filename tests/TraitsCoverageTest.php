@@ -1320,6 +1320,64 @@ class TraitsCoverageTest extends TestCase
         $this->assertStringContainsString('<indAceitacao>1</indAceitacao>', $request);
     }
 
+    public function test_sefazAceiteCreditoDebito(): void
+    {
+        $tools = $this->getTools();
+        $std = new stdClass();
+        $std->chNFe = $this->makeChaveNFe55();
+        $std->indAceitacao = 0;
+        $tools->sefazAceiteCreditoDebito($std);
+        $request = $tools->getRequest();
+
+        $this->assertStringContainsString('<tpEvento>211134</tpEvento>', $request);
+        $this->assertStringContainsString('<cOrgao>92</cOrgao>', $request);
+        $this->assertStringContainsString('<tpAutor>2</tpAutor>', $request);
+        $this->assertStringContainsString('<indAceitacao>0</indAceitacao>', $request);
+        $this->assertStringContainsString('Aceite de crédito na apuração por emissão de nota de débito', $request);
+    }
+
+    public function test_sefazApropCredCBSDevolucao_vai_para_o_ambiente_nacional(): void
+    {
+        $tools = $this->getTools();
+        $std = new stdClass();
+        $std->chNFe = $this->makeChaveNFe55();
+        $std->tpAutor = 1;
+        $std->itens = [(object) ['item' => 1, 'vCredCBS' => 12.345], (object) ['item' => 3, 'vCredCBS' => 7]];
+        $tools->sefazApropCredCBSDevolucao($std);
+        $request = $tools->getRequest();
+
+        $this->assertStringContainsString('<tpEvento>211122</tpEvento>', $request);
+        $this->assertStringContainsString('<cOrgao>91</cOrgao>', $request);
+        $this->assertStringContainsString('<tpAutor>1</tpAutor>', $request);
+        $this->assertStringContainsString('<gCreditoCBS nItem="1"><vCredCBS>12.35</vCredCBS></gCreditoCBS>', $request);
+        $this->assertStringContainsString('<gCreditoCBS nItem="3"><vCredCBS>7.00</vCredCBS></gCreditoCBS>', $request);
+    }
+
+    public function test_sefazApropCredCBSDevolucao_rejeita_item_repetido(): void
+    {
+        $tools = $this->getTools();
+        $std = new stdClass();
+        $std->chNFe = $this->makeChaveNFe55();
+        $std->itens = [(object) ['item' => 1, 'vCredCBS' => 1], (object) ['item' => 1, 'vCredCBS' => 2]];
+        $this->expectException(\NFePHP\NFe\Exception\InvalidArgumentException::class);
+        $tools->sefazApropCredCBSDevolucao($std);
+    }
+
+    public function test_sefazCancelaEvento_do_211122_vai_para_o_ambiente_nacional(): void
+    {
+        $tools = $this->getTools();
+        $std = new stdClass();
+        $std->chNFe = $this->makeChaveNFe55();
+        $std->tpEventoAut = '211122';
+        $std->nProtEvento = '891260000000001';
+        $tools->sefazCancelaEvento($std);
+        $request = $tools->getRequest();
+
+        $this->assertStringContainsString('<tpEvento>110001</tpEvento>', $request);
+        $this->assertStringContainsString('<cOrgao>91</cOrgao>', $request);
+        $this->assertStringContainsString('<tpEventoAut>211122</tpEventoAut>', $request);
+    }
+
     public function test_sefazImobilizacaoItem(): void
     {
         $tools = $this->getTools();

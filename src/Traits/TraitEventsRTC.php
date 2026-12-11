@@ -283,6 +283,85 @@ trait TraitEventsRTC
     }
 
     /**
+     * Evento: Aceite de crédito na apuração por emissão de nota de débito (NT 2026.011)
+     * Permite ao fornecedor (destinatário da NF-e de débito) informar se concorda com os valores da nota de débito
+     * emitida pelo adquirente, que serão lançados a crédito na sua apuração assistida de IBS e CBS.
+     * Exigido para nota de débito do tipo "09-Retorno por recusa parcial". Substitutivo, não passível de cancelamento.
+     * Modelo: NF-e modelo 55, Autor do Evento: Destinatário da NF-e, Código do Tipo de Evento: 211134
+     *
+     * $std = new stdClass;
+     * $std->chNFe = '12345678901234567890123456789012345678901234';
+     * $std->indAceitacao = 1; // 0=Não aceite, 1=Aceite
+     * $std->nSeqEvento = 1;
+     *
+     * @param stdClass $std
+     * @param string|null $verAplic
+     * @return string
+     */
+    public function sefazAceiteCreditoDebito(stdClass $std, ?string $verAplic = null): string
+    {
+        //apenas 55
+        $this->checkModel($std);
+        $verAplic = $this->resolveVerAplic($verAplic);
+        $ind = (int) $std->indAceitacao;
+        if (!in_array($ind, [0, 1], true)) {
+            throw new InvalidArgumentException('indAceitacao deve ser 0 (não aceite) ou 1 (aceite).');
+        }
+        $tagAdic = "<cOrgaoAutor>{$this->cUF}</cOrgaoAutor>"
+            . "<tpAutor>2</tpAutor>" //2=Empresa destinatária
+            . "<verAplic>{$verAplic}</verAplic>"
+            . "<indAceitacao>{$ind}</indAceitacao>";
+        return $this->sefazEvento('SVRS', $std->chNFe, 211134, $std->nSeqEvento ?? 1, $tagAdic, null, null);
+    }
+
+    /**
+     * Evento: Solicitação de Apropriação de Crédito de CBS relativo a bens recebidos em devolução de vendas
+     * anteriores a janeiro/2027 (NT 2026.011; art. 379 da LC 214/2025)
+     * Crédito de CBS, a partir de 2027, pela devolução de vendas feitas antes dessa data, no valor do PIS/COFINS
+     * que incidiu sobre a operação. Não incremental, passível de cancelamento; um evento ativo por NF-e.
+     * Autorizado no AMBIENTE NACIONAL (não na SVRS).
+     * Modelo: NF-e modelo 55 (finNFe 4-Devolução, ou nota de crédito/débito de retorno por recusa)
+     * Autor: Emitente (tpNF=0-Entrada) ou Destinatário (tpNF=1-Saída), Código do Tipo de Evento: 211122
+     *
+     * $std = new stdClass;
+     * $std->chNFe = '12345678901234567890123456789012345678901234';
+     * $std->tpAutor = 1; // 1=Emitente (nota de entrada própria), 2=Destinatário (nota de saída do cliente)
+     * $std->nSeqEvento = 1;
+     * $std->itens = [(object) ['item' => 1, 'vCredCBS' => 12.34]];
+     *
+     * @param stdClass $std
+     * @param string|null $verAplic
+     * @return string
+     */
+    public function sefazApropCredCBSDevolucao(stdClass $std, ?string $verAplic = null): string
+    {
+        //apenas 55
+        $this->checkModel($std);
+        $verAplic = $this->resolveVerAplic($verAplic);
+        $tpAutor = (int) ($std->tpAutor ?? 1);
+        if (!in_array($tpAutor, [1, 2], true)) {
+            throw new InvalidArgumentException('tpAutor deve ser 1 (emitente) ou 2 (destinatário).');
+        }
+        if (empty($std->itens) || count($std->itens) > 990) {
+            throw new InvalidArgumentException('Informe de 1 a 990 itens com o crédito de CBS.');
+        }
+        $tagAdic = "<cOrgaoAutor>{$this->cUF}</cOrgaoAutor>"
+            . "<tpAutor>{$tpAutor}</tpAutor>"
+            . "<verAplic>{$verAplic}</verAplic>";
+        $vistos = [];
+        foreach ($std->itens as $item) {
+            $n = (int) $item->item;
+            if ($n < 1 || $n > 990 || isset($vistos[$n])) {
+                throw new InvalidArgumentException("Item {$n} inválido ou repetido.");
+            }
+            $vistos[$n] = true;
+            $v = number_format((float) $item->vCredCBS, 2, '.', '');
+            $tagAdic .= "<gCreditoCBS nItem=\"{$n}\"><vCredCBS>{$v}</vCredCBS></gCreditoCBS>";
+        }
+        return $this->sefazEvento('AN', $std->chNFe, 211122, $std->nSeqEvento ?? 1, $tagAdic, null, null);
+    }
+
+    /**
      * Evento: Imobilização de Item
      * Evento a ser gerado pelo adquirente de bem, quando este for integrado ao seu ativo imobilizado, a fim de
      * viabilizar a adequada identificação, pelos sistemas da administração tributária, de prazo-limite para
@@ -546,8 +625,9 @@ trait TraitEventsRTC
             . "<verAplic>{$verAplic}</verAplic>"
             . "<tpEventoAut>{$std->tpEventoAut}</tpEventoAut>"
             . "<nProtEvento>{$std->nProtEvento}</nProtEvento>";
+        // O 211122 é autorizado (e cancelado) no Ambiente Nacional; os demais, na SVRS.
         return $this->sefazEvento(
-            'SVRS',
+            (string) $std->tpEventoAut === '211122' ? 'AN' : 'SVRS',
             $std->chNFe,
             $tpEvento,
             $std->nSeqEvento ?? 1,

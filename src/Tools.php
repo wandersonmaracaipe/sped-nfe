@@ -1146,6 +1146,8 @@ class Tools extends ToolsCommon
             212110 => ['versao' => '1.00', 'nome' => 'envEvento'],
             212120 => ['versao' => '1.00', 'nome' => 'envEvento'],
             211124 => ['versao' => '1.00', 'nome' => 'envEvento'],
+            211122 => ['versao' => '1.00', 'nome' => 'envEvento'],
+            211134 => ['versao' => '1.00', 'nome' => 'envEvento'],
         ];
         $verEvento = $this->urlVersion;
         if (!empty($eventos[$tpEvento])) {
@@ -1181,6 +1183,7 @@ class Tools extends ToolsCommon
                     211120,
                     211128,
                     211130,
+                    211134,
                     211140,
                     211150,
                     212110,
@@ -1529,6 +1532,15 @@ class Tools extends ToolsCommon
             case 211130:
                 $std->alias = 'envEvento';
                 $std->desc = 'Imobilização de Item';
+                break;
+            case 211122:
+                $std->alias = 'envEvento';
+                $std->desc = 'Solicitação de Apropriação de Crédito de CBS relativo a bens recebidos em devolução '
+                    . 'de vendas anteriores a janeiro/2027';
+                break;
+            case 211134:
+                $std->alias = 'envEvento';
+                $std->desc = 'Aceite de crédito na apuração por emissão de nota de débito';
                 break;
             case 211140:
                 $std->alias = 'envEvento';
